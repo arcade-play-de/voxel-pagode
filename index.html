@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voxel Pagode - Japanese Garden</title>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: sans-serif; }
+    #ui {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      padding: 10px;
+      border-radius: 5px;
+      z-index: 100;
+    }
+    button {
+      margin: 5px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    #time-display { margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <h3>Controls</h3>
+    <button id="btn-time">Toggle Day/Night</button>
+    <div id="time-display">Time: Day</div>
+    <hr>
+    <button id="btn-weather-clear">Clear</button>
+    <button id="btn-weather-rain">Rain</button>
+    <button id="btn-weather-snow">Snow</button>
+    <button id="btn-weather-fog">Fog</button>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Scene setup
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87CEEB);
+    scene.fog = new THREE.Fog(0x87CEEB, 20, 100);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 20, 40);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1);
+    sunLight.position.set(50, 50, 50);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    scene.add(sunLight);
+
+    // Island
+    const islandGeometry = new THREE.CylinderGeometry(15, 15, 2, 32);
+    const islandMaterial = new THREE.MeshLambertMaterial({ color: 0x228B22 });
+    const island = new THREE.Mesh(islandGeometry, islandMaterial);
+    island.position.y = -1;
+    scene.add(island);
+
+    // Water
+    const waterGeometry = new THREE.PlaneGeometry(100, 100);
+    const waterMaterial = new THREE.MeshLambertMaterial({ color: 0x1E90FF, transparent: true, opacity: 0.8 });
+    const water = new THREE.Mesh(waterGeometry, waterMaterial);
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = -2;
+    scene.add(water);
+
+    // Pagoda
+    const pagodaGroup = new THREE.Group();
+    const pagodaColors = [0xD2691E, 0xFFD700, 0x8B4513, 0xD2691E, 0xFFD700];
+    const pagodaHeight = 25;
+    const levels = 5;
+    const levelHeight = pagodaHeight / levels;
+
+    for (let i = 0; i < levels; i++) {
+      const size = 6 - i * 0.8;
+      const levelGeometry = new THREE.BoxGeometry(size, levelHeight, size);
+      const levelMaterial = new THREE.MeshLambertMaterial({ color: pagodaColors[i] });
+      const level = new THREE.Mesh(levelGeometry, levelMaterial);
+      level.position.y = i * levelHeight + levelHeight / 2;
+      pagodaGroup.add(level);
+
+      // Roof
+      const roofGeometry = new THREE.ConeGeometry(size * 1.2, 2, 4);
+      const roofMaterial = new THREE.MeshLambertMaterial({ color: 0x000000 });
+      const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+      roof.position.y = i * levelHeight + levelHeight + 1;
+      roof.rotation.y = Math.PI / 4;
+      pagodaGroup.add(roof);
+    }
+    pagodaGroup.position.y = 1;
+    scene.add(pagodaGroup);
+
+    // Japanese Garden Elements
+    // Stones
+    const stoneGeometry = new THREE.DodecahedronGeometry(1, 0);
+    const stoneMaterial = new THREE.MeshLambertMaterial({ color: 0x808080 });
+    for (let i = 0; i < 5; i++) {
+      const stone = new THREE.Mesh(stoneGeometry, stoneMaterial);
+      const angle = (i / 5) * Math.PI * 2;
+      const radius = 8;
+      stone.position.set(Math.cos(angle) * radius, 1, Math.sin(angle) * radius);
+      scene.add(stone);
+    }
+
+    // Bamboo
+    const bambooGroup = new THREE.Group();
+    const bambooMaterial = new THREE.MeshLambertMaterial({ color: 0x228B22 });
+    for (let i = 0; i < 10; i++) {
+      const bamboo = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 5, 8), bambooMaterial);
+      const angle = (i / 10) * Math.PI * 2;
+      const radius = 10;
+      bamboo.position.set(Math.cos(angle) * radius, 2.5, Math.sin(angle) * radius);
+      bambooGroup.add(bamboo);
+    }
+    scene.add(bambooGroup);
+
+    // Cherry trees
+    const cherryGroup = new THREE.Group();
+    const trunkMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+    const leavesMaterial = new THREE.MeshLambertMaterial({ color: 0xFFB6C1 });
+    for (let i = 0; i < 8; i++) {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3, 8), trunkMaterial);
+      const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(2, 0), leavesMaterial);
+      const angle = (i / 8) * Math.PI * 2;
+      const radius = 12;
+      trunk.position.set(Math.cos(angle) * radius, 1.5, Math.sin(angle) * radius);
+      leaves.position.set(Math.cos(angle) * radius, 4, Math.sin(angle) * radius);
+      cherryGroup.add(trunk);
+      cherryGroup.add(leaves);
+    }
+    scene.add(cherryGroup);
+
+    // Weather and Time State
+    let timeOfDay = 'day'; // 'day', 'night'
+    let weather = 'clear'; // 'clear', 'rain', 'snow', 'fog'
+
+    // Update lighting and weather
+    function updateEnvironment() {
+      if (timeOfDay === 'day') {
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog.color.setHex(0x87CEEB);
+        sunLight.color.setHex(0xffffff);
+        sunLight.intensity = 1;
+        ambientLight.intensity = 0.6;
+      } else {
+        scene.background = new THREE.Color(0x191970);
+        scene.fog.color.setHex(0x191970);
+        sunLight.color.setHex(0x87CEFA);
+        sunLight.intensity = 0.3;
+        ambientLight.intensity = 0.3;
+      }
+
+      switch (weather) {
+        case 'clear':
+          scene.fog = new THREE.Fog(scene.background, 20, 100);
+          break;
+        case 'rain':
+          scene.background = new THREE.Color(0x708090);
+          scene.fog = new THREE.Fog(0x708090, 10, 50);
+          break;
+        case 'snow':
+          scene.background = new THREE.Color(0xE0FFFF);
+          scene.fog = new THREE.Fog(0xE0FFFF, 10, 60);
+          break;
+        case 'fog':
+          scene.background = new THREE.Color(0xA9A9A9);
+          scene.fog = new THREE.Fog(0xA9A9A9, 5, 30);
+          break;
+      }
+    }
+
+    updateEnvironment();
+
+    // Controls
+    document.getElementById('btn-time').addEventListener('click', () => {
+      timeOfDay = timeOfDay === 'day' ? 'night' : 'day';
+      updateEnvironment();
+      document.getElementById('time-display').textContent = 'Time: ' + timeOfDay.charAt(0).toUpperCase() + timeOfDay.slice(1);
+    });
+
+    document.getElementById('btn-weather-clear').addEventListener('click', () => {
+      weather = 'clear';
+      updateEnvironment();
+    });
+
+    document.getElementById('btn-weather-rain').addEventListener('click', () => {
+      weather = 'rain';
+      updateEnvironment();
+    });
+
+    document.getElementById('btn-weather-snow').addEventListener('click', () => {
+      weather = 'snow';
+      updateEnvironment();
+    });
+
+    document.getElementById('btn-weather-fog').addEventListener('click', () => {
+      weather = 'fog';
+      updateEnvironment();
+    });
+
+    // Animation loop
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Handle window resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
