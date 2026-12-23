@@ -178,6 +178,15 @@
     pagodaGroup.position.y = 1;
     scene.add(pagodaGroup);
 
+    // Debug: Pagode sichtbar machen
+    pagodaGroup.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.material = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+      }
+    });
+    scene.add(new THREE.BoxHelper(pagodaGroup, 0xff0000));
+    scene.add(new THREE.AxesHelper(30));
+
     // Japanese Garden Elements
     // Stones (voxel)
     const stoneMaterial = new THREE.MeshLambertMaterial({ color: 0x808080 });
