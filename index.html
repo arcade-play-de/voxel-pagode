@@ -312,9 +312,11 @@
       if (weather === 'rain' || weather === 'snow') {
         particleMaterial.opacity = 0.8;
         particleMaterial.visible = true;
+        particleSystem.visible = true;
       } else {
         particleMaterial.opacity = 0;
         particleMaterial.visible = false;
+        particleSystem.visible = false;
       }
 
       for (let i = 0; i < particleCount; i++) {
