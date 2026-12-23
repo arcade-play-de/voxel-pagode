@@ -191,6 +191,7 @@
 
     // Bamboo (voxel)
     const bambooMaterial = new THREE.MeshLambertMaterial({ color: 0x228B22 });
+    const bambooGroup = new THREE.Group();
     for (let i = 0; i < 10; i++) {
       const bamboo = createVoxelCylinder(0.2, 5, 0x228B22);
       const angle = (i / 10) * Math.PI * 2;
@@ -203,6 +204,7 @@
     // Cherry trees (voxel)
     const trunkMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
     const leavesMaterial = new THREE.MeshLambertMaterial({ color: 0xFFB6C1 });
+    const cherryGroup = new THREE.Group();
     for (let i = 0; i < 8; i++) {
       const trunk = createVoxelCylinder(0.3, 3, 0x8B4513);
       const leaves = createVoxelBox(2, 2, 2, 0xFFB6C1);
@@ -264,7 +266,7 @@
           break;
         case 'fog':
           scene.background = new THREE.Color(0xA9A9A9);
-          scene.fog = new THREE.Fog(0xA9A9A9, 5, 30);
+          scene.fog = new THREE.Fog(0xA9A9A9, 5, 60);
           for (let i = 0; i < particleCount; i++) {
             particleTypes[i] = 0;
           }
@@ -305,6 +307,15 @@
     function updateParticles() {
       const positions = particleSystem.geometry.attributes.position.array;
       const types = particleSystem.geometry.attributes.type.array;
+
+      // Partikel nur bei Regen oder Schnee sichtbar
+      if (weather === 'rain' || weather === 'snow') {
+        particleMaterial.opacity = 0.8;
+        particleMaterial.visible = true;
+      } else {
+        particleMaterial.opacity = 0;
+        particleMaterial.visible = false;
+      }
 
       for (let i = 0; i < particleCount; i++) {
         if (types[i] === 1) { // rain
